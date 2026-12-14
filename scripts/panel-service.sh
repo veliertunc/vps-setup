@@ -43,10 +43,12 @@ Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 ExecStart=$(command -v node) $WEB_DIR/node_modules/next/dist/bin/next start -H 127.0.0.1 -p $PORT
 Restart=on-failure
 RestartSec=5
-# Next.js exits with 143 (128+SIGTERM) on a normal stop; don't report that as a failure.
-SuccessExitStatus=143
-# It waits for open browser connections (the panel polls) before exiting; don't wait 90 s.
-TimeoutStopSec=5
+# Stopping: Next.js exits at once on SIGTERM (status 143) - unless a request was in flight,
+# then it never finishes shutting down. So: SIGTERM, wait up to 5 s, then SIGKILL, and
+# count both endings as a clean stop instead of "failed"/"timeout".
+ExecStop=/bin/sh -c 'kill -TERM \$MAINPID; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 \$MAINPID 2>/dev/null || exit 0; sleep 0.5; done; kill -KILL \$MAINPID'
+SuccessExitStatus=143 SIGKILL
+TimeoutStopSec=15
 # Basic hardening; the panel only needs the repo, the incus socket and /tmp.
 NoNewPrivileges=yes
 PrivateTmp=yes
