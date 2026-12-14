@@ -82,11 +82,27 @@ The unit (`/etc/systemd/system/vps-panel.service`):
 After changing code in `web/`: `npm run build && sudo systemctl restart vps-panel`.
 Remove it with `sudo ./scripts/panel-service.sh uninstall`.
 
-> "Automatically" means *whenever Ubuntu WSL starts* (a terminal, `wsl -d Ubuntu`, …),
-> not when Windows boots. WSL also stops a distro shortly after its last Windows-side
-> process exits — systemd services don't keep it alive. To keep the panel up all the
-> time, keep one WSL process running, e.g. a Task Scheduler task at logon that runs
-> `wsl.exe -d Ubuntu --exec sleep infinity` (hidden window).
+### Keep Ubuntu running (Windows side)
+
+The service starts *whenever Ubuntu WSL starts*, but WSL also **stops** a distro about a
+minute after the last Windows-side process using it exits — systemd services don't keep
+it alive. The panel then shows "Incus is starting or stopping" and goes away.
+
+Fix it from **Windows PowerShell** with [`scripts/windows/wsl-keepalive.ps1`](../scripts/windows/wsl-keepalive.ps1):
+
+```powershell
+D:\Workspace\Projects\vps-setup\scripts\windows\wsl-keepalive.ps1 install
+D:\Workspace\Projects\vps-setup\scripts\windows\wsl-keepalive.ps1 status
+```
+
+It registers a per-user Task Scheduler task, **WSL Ubuntu keep-alive**, that runs at logon
+(no admin rights needed) and starts `wsl.exe -d Ubuntu --exec sleep infinity` with no
+window (`conhost --headless`). That one idle process keeps Ubuntu — and Incus, Docker and
+the panel — running while you're logged on. It has no time limit, keeps running on
+battery, and restarts if it dies. Remove it with `… wsl-keepalive.ps1 uninstall`.
+
+Check it worked: `wsl -d Ubuntu -- cat /proc/sys/kernel/random/boot_id` gives the same
+value before and after a few idle minutes.
 
 ## Step 4 — Walk through a customer's lifecycle
 
@@ -140,6 +156,7 @@ scripts and guides. They're typical of what you'll meet running a VPS service:
 | SSH key rejected | Debian's cloud-init locks new users; sshd refuses locked accounts even with keys | `lock_passwd: false` + `hashed_passwd: "*"` |
 | `free` inside a VPS showed host RAM | `lxcfs` not running (systemd thinks WSL is a container) | Install lxcfs + drop-in (guide 01) |
 | KVM VPS: `There is no option group 'spice'` | `--no-install-recommends` skipped QEMU's SPICE module, which Incus VMs need | Install `qemu-system-modules-spice` (guide 01) |
+| `vps-lab-firewall` failed after restarting Ubuntu (VPSes lose internet) | Rules survived in the still-running WSL VM; a trailing `[[ … ]] && …` returned false under `set -e` | `lab-firewall.sh` uses plain `if` and is idempotent |
 | After a snapshot restore the panel said "small" but limits were "medium" | Restore brings back the old `user.plan` label but keeps the current profiles | Panel and `vps-list.sh` read the plan from the applied `plan-*` profile |
 
 KVM plan changes behave differently from containers: RAM changes live, while extra vCPUs

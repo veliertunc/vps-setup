@@ -32,7 +32,8 @@ cd /mnt/d/Workspace/Projects/vps-setup/scripts
 ```
 
 `lab-firewall.sh` lets the VPS bridges work alongside Docker; `panel-service.sh` runs
-the web panel as a systemd service; `incus-preseed.yaml`
+the web panel as a systemd service; `windows/wsl-keepalive.ps1` keeps Ubuntu WSL
+running so it stays up; `incus-preseed.yaml`
 initializes Incus non-interactively.
 
 ## Lab layout

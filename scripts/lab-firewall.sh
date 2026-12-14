@@ -7,18 +7,21 @@ BRIDGES=(incusbr0 virbr0)
 UNIT=/etc/systemd/system/vps-lab-firewall.service
 TARGET=/usr/local/sbin/vps-lab-firewall
 
-rules() { # $1 = -I (insert) or -D (delete)
-  local op=$1 br
+rules() { # $1 = -I (insert, skip existing) or -D (delete, skip missing) - idempotent
+  local op=$1 br rule
   for br in "${BRIDGES[@]}"; do
     for rule in "-i $br -j ACCEPT" "-o $br -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT"; do
+      # Plain if/fi on purpose: a trailing `[[ ]] && cmd` that is false would become the
+      # function's exit status and, under set -e, fail the script when rules already exist.
       # shellcheck disable=SC2086
       if iptables -C DOCKER-USER $rule 2>/dev/null; then
-        [[ $op == -D ]] && iptables -D DOCKER-USER $rule
+        if [[ $op == -D ]]; then iptables -D DOCKER-USER $rule; fi
       else
-        [[ $op == -I ]] && iptables -I DOCKER-USER $rule
+        if [[ $op == -I ]]; then iptables -I DOCKER-USER $rule; fi
       fi
     done
   done
+  return 0
 }
 
 need_chain() {
