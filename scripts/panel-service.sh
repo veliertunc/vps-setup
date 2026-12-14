@@ -43,6 +43,10 @@ Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 ExecStart=$(command -v node) $WEB_DIR/node_modules/next/dist/bin/next start -H 127.0.0.1 -p $PORT
 Restart=on-failure
 RestartSec=5
+# Next.js exits with 143 (128+SIGTERM) on a normal stop; don't report that as a failure.
+SuccessExitStatus=143
+# It waits for open browser connections (the panel polls) before exiting; don't wait 90 s.
+TimeoutStopSec=5
 # Basic hardening; the panel only needs the repo, the incus socket and /tmp.
 NoNewPrivileges=yes
 PrivateTmp=yes
