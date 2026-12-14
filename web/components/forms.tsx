@@ -220,6 +220,10 @@ export function PowerButtons({ project, name, status }: { project: string; name:
         {!running && <button name="op" value="start" className="btn-primary" disabled={pending}>Start</button>}
         {running && <button name="op" value="restart" className="btn-ghost" disabled={pending}>Restart</button>}
         {running && <button name="op" value="stop" className="btn-ghost" disabled={pending}>Stop</button>}
+        {running && state && !state.ok && (
+          <button name="op" value="kill" className="btn-danger" disabled={pending}
+            title="Cut power immediately, like pulling the plug">Force stop</button>
+        )}
         {pending && <span className="self-center"><Spinner /></span>}
       </form>
       {state && !state.ok && <Result state={state} />}

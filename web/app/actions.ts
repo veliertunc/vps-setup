@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getSettings, IMAGES } from "@/lib/incus";
+import { sizeToBytes } from "@/lib/format";
+import { getSettings, getVps, IMAGES } from "@/lib/incus";
 import { run, runScript, type RunResult } from "@/lib/run";
 
 export type ActionState = { ok: boolean; message: string; output?: string } | null;
@@ -107,9 +108,10 @@ export async function vpsPower(_prev: ActionState, form: FormData): Promise<Acti
   const name = str(form, "name");
   const op = str(form, "op");
   if (!PROJECT_RE.test(project) || !VPS_RE.test(name)) return { ok: false, message: "Invalid VPS." };
-  if (!["start", "stop", "restart"].includes(op)) return { ok: false, message: "Invalid operation." };
-  const args = [op, name, "--project", project];
-  if (op !== "start") args.push("--timeout", "30"); // graceful shutdown, give up after 30 s
+  if (!["start", "stop", "restart", "kill"].includes(op)) return { ok: false, message: "Invalid operation." };
+  // "kill" = force stop (pull the plug) for a guest that ignores the shutdown request.
+  const args = op === "kill" ? ["stop", name, "--force", "--project", project] : [op, name, "--project", project];
+  if (op === "stop" || op === "restart") args.push("--timeout", "30"); // graceful, give up after 30 s
   return done(await run("incus", args), `${name}: ${op} done.`);
 }
 
@@ -159,5 +161,39 @@ export async function snapshot(_prev: ActionState, form: FormData): Promise<Acti
   if (!PROJECT_RE.test(project) || !VPS_RE.test(name) || !SNAPSHOT_RE.test(snap))
     return { ok: false, message: "Invalid snapshot request." };
   if (!["create", "restore", "delete"].includes(op)) return { ok: false, message: "Invalid operation." };
-  return done(await run("incus", ["snapshot", op, name, snap, "--project", project]), `Snapshot ${snap}: ${op} done.`);
+  const res = await run("incus", ["snapshot", op, name, snap, "--project", project]);
+  if (op === "restore" && res.ok) {
+    const vps = await getVps(project, name);
+    if (vps?.type === "vm" && vps.diskLimit) return done(await regrowVmDisk(project, name, vps.diskLimit, res.output), `Snapshot ${snap} restored.`);
+  }
+  return done(res, `Snapshot ${snap}: ${op} done.`);
+}
+
+/**
+ * Restoring a VM snapshot also restores its disk image at the snapshot's size, while the
+ * plan still says the new size. Incus only resizes when the configured value changes, so
+ * state the same size once in bytes (a "change"), revert it, and restart so it grows back.
+ */
+async function regrowVmDisk(project: string, name: string, size: string, prior: string): Promise<RunResult> {
+  const sizeBytes = String(sizeToBytes(size));
+  const p = ["--project", project];
+  const own = await run("incus", ["config", "device", "get", name, "root", "size", ...p]); // fails if root comes from a profile
+  const steps: string[][] = own.ok
+    ? [["config", "device", "set", name, "root", `size=${sizeBytes}`, ...p], ["config", "device", "set", name, "root", `size=${own.output}`, ...p]]
+    : [["config", "device", "override", name, "root", `size=${sizeBytes}`, ...p], ["config", "device", "remove", name, "root", ...p]];
+  // Force: the guest has only been running the restored snapshot for seconds (nothing to
+  // lose), and right after a restore it often ignores the ACPI shutdown request.
+  steps.push(["restart", name, "--force", ...p]);
+
+  const out = [prior];
+  for (const s of steps) {
+    const r = await run("incus", s);
+    out.push(`$ incus ${s.join(" ")}`, r.output);
+    if (!r.ok) {
+      out.push(`Restart ${name} to grow its disk back to ${size}.`);
+      return { ok: false, code: r.code, output: out.filter(Boolean).join("\n") };
+    }
+  }
+  out.push(`Disk re-applied: ${size} (the restored snapshot was smaller).`);
+  return { ok: true, code: 0, output: out.filter(Boolean).join("\n") };
 }

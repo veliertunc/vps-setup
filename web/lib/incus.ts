@@ -153,7 +153,9 @@ function toVps(i: RawInstance): Vps {
     status: i.status,
     type: i.type === "virtual-machine" ? "vm" : "container",
     createdAt: i.created_at,
-    plan: i.config["user.plan"] ?? null,
+    // The applied plan profile is the truth (it sets the limits). The user.plan label can
+    // drift, e.g. a snapshot restore brings back the old label but keeps current profiles.
+    plan: i.profiles.find((p) => p.startsWith("plan-"))?.slice("plan-".length) ?? i.config["user.plan"] ?? null,
     sshPort: i.config["user.ssh-port"] ?? null,
     ip: ipv4 ?? i.expanded_devices.eth0?.["ipv4.address"] ?? null,
     cpuLimit: i.expanded_config["limits.cpu"] ?? null,

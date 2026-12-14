@@ -109,6 +109,13 @@ scripts and guides. They're typical of what you'll meet running a VPS service:
 | Snapshots refused in customer projects | `restricted=true` blocks snapshots by default | `restricted.snapshots=allow` |
 | SSH key rejected | Debian's cloud-init locks new users; sshd refuses locked accounts even with keys | `lock_passwd: false` + `hashed_passwd: "*"` |
 | `free` inside a VPS showed host RAM | `lxcfs` not running (systemd thinks WSL is a container) | Install lxcfs + drop-in (guide 01) |
+| KVM VPS: `There is no option group 'spice'` | `--no-install-recommends` skipped QEMU's SPICE module, which Incus VMs need | Install `qemu-system-modules-spice` (guide 01) |
+| After a snapshot restore the panel said "small" but limits were "medium" | Restore brings back the old `user.plan` label but keeps the current profiles | Panel and `vps-list.sh` read the plan from the applied `plan-*` profile |
+
+KVM plan changes behave differently from containers: RAM changes live, while extra vCPUs
+and a bigger disk appear after the next restart (cloud-init then grows the root
+filesystem by itself). Restoring a snapshot rolls back the VPS's **data**, not the plan
+the customer pays for.
 
 ✅ **Checkpoint:** you created a customer and a VPS, logged in over SSH, snapshotted,
 resized and terminated it — all from your own web panel.

@@ -1,18 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSettings, getVps } from "@/lib/incus";
-import { ago, bytes } from "@/lib/format";
+import { ago, bytes, sizeToBytes } from "@/lib/format";
 import { AutoRefresh, ChangePlanForm, CopyText, DeleteVpsForm, PowerButtons, SnapshotPanel } from "@/components/forms";
 import { ErrorBox, Meter, PageHeader, StateBadge, TypeBadge } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
-
-function sizeToBytes(s: string | null) {
-  const m = s?.match(/^(\d+(?:\.\d+)?)(KiB|MiB|GiB|TiB|KB|MB|GB|TB)?$/);
-  if (!m) return -1;
-  const pow = { KiB: 1, MiB: 2, GiB: 3, TiB: 4, KB: 1, MB: 2, GB: 3, TB: 4 }[m[2] ?? ""] ?? 0;
-  return Number(m[1]) * (m[2]?.includes("i") ? 1024 : 1000) ** pow;
-}
 
 export default async function VpsDetail({ params }: { params: Promise<{ project: string; name: string }> }) {
   const { project, name } = await params;
@@ -65,7 +58,7 @@ export default async function VpsDetail({ params }: { params: Promise<{ project:
             <span>CPU time</span><span className="tabular-nums text-zinc-300">{v.cpuSeconds.toFixed(1)} s</span>
           </div>
           <div className="flex justify-between text-xs text-zinc-400">
-            <span>Processes</span><span className="tabular-nums text-zinc-300">{v.processes}</span>
+            <span>Processes</span><span className="tabular-nums text-zinc-300">{v.processes >= 0 ? v.processes : "—"}</span>
           </div>
           {v.diskUsage === 0 && (
             <p className="text-[11px] text-zinc-600">The lab&apos;s &quot;dir&quot; storage pool doesn&apos;t report per-VPS disk usage; zfs/btrfs do.</p>
@@ -78,7 +71,10 @@ export default async function VpsDetail({ params }: { params: Promise<{ project:
 
         <div className="card lg:col-span-2">
           <ChangePlanForm project={v.project} name={v.name} current={v.plan} plans={settings.plans} />
-          <p className="mt-2 text-xs text-zinc-500">Swaps the plan profile. Containers resize live; VMs pick up CPU/RAM on next restart.</p>
+          <p className="mt-2 text-xs text-zinc-500">{v.type === "vm"
+              ? "Swaps the plan profile. KVM: RAM changes live; vCPU and disk size apply on the next restart (the root filesystem grows by itself)."
+              : "Swaps the plan profile. Containers resize live."}{" "}
+            Restoring a snapshot rolls back data, not the plan.</p>
         </div>
         <DeleteVpsForm project={v.project} name={v.name} />
       </div>

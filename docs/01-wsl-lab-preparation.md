@@ -70,7 +70,7 @@ If `/dev/kvm` is missing: enable virtualization (VT-x / AMD-V) in BIOS and make 
 ```bash
 sudo apt update
 sudo apt install -y --no-install-recommends \
-  qemu-system-x86 qemu-utils ovmf \
+  qemu-system-x86 qemu-utils ovmf qemu-system-modules-spice \
   libvirt-daemon-system libvirt-clients virtinst cloud-image-utils dnsmasq-base \
   incus incus-client lxcfs \
   cockpit cockpit-machines
@@ -90,6 +90,7 @@ systemctl is-active lxcfs      # active
 | Package | Role |
 |---|---|
 | `qemu-system-x86`, `qemu-utils`, `ovmf` | The hypervisor, disk tools, UEFI firmware for VMs |
+| `qemu-system-modules-spice` | Console/display module; Incus VMs fail to start without it (`There is no option group 'spice'`) |
 | `libvirt-daemon-system`, `libvirt-clients`, `virtinst` | libvirt daemon, `virsh`, `virt-install` |
 | `cloud-image-utils` | `cloud-localds` to build cloud-init seed disks |
 | `incus`, `incus-client`, `lxcfs` | The VPS platform; per-container `/proc` views |

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Terminate a customer: delete all VPSes, their forwards, profiles, API certificates and the project.
+# Terminate a customer: delete all VPSes, their forwards, profiles, API certificates and
+# unused tokens, and the project.
 # Usage: customer-delete.sh <customer> [--yes]
 source "$(dirname "$(readlink -f "$0")")/vps-lib.sh"
 
@@ -24,6 +25,12 @@ done
 for fp in $(incus config trust list -f csv -c nf | awk -F, -v n="$CUSTOMER" '$1==n {print $2}'); do
   info "Revoking API certificate $fp"
   incus config trust remove "$fp"
+done
+
+# Tokens that were issued but never used don't expire by default - revoke them too.
+while incus config trust list-tokens -f csv | cut -d, -f1 | grep -qx "$CUSTOMER"; do
+  info "Revoking unused API token for $CUSTOMER"
+  incus config trust revoke-token "$CUSTOMER" || break
 done
 
 incus project delete "$P"
