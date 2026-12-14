@@ -69,6 +69,8 @@ users:
     groups: [sudo]
     shell: /bin/bash
     sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: false      # Debian locks new users; sshd then refuses even key logins
+    hashed_passwd: "*"     # "*" = no password can ever match, keys only
     ssh_authorized_keys:
       - $(cat ~/.ssh/id_ed25519.pub)
 ssh_pwauth: false

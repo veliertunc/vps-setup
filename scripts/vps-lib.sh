@@ -17,6 +17,10 @@ declare -A PLANS=(
   [large]="4 2GiB 20GiB"
 )
 
+# Several incus commands (project create, profile create, launch, forward create) read YAML
+# from stdin when it is not a terminal; from cron or a web panel that would hang forever.
+incus() { command incus "$@" </dev/null; }
+
 die()  { echo "ERROR: $*" >&2; exit 1; }
 info() { echo "==> $*"; }
 
@@ -30,10 +34,18 @@ ensure_forward() {
     || incus network forward create "$NETWORK" "$PUBLIC_IP" >/dev/null
 }
 
-# Print the first unused IP in the VPS range (checks every project).
+# Print the first unused IP in the VPS range.
+# `incus network list-leases` only shows one project, so read the static addresses of
+# every instance in every project, plus the dynamic leases and the SSH ports in use.
 next_free_ip() {
   local used n
-  used=$(incus network list-leases "$NETWORK" -f csv | cut -d, -f3)
+  used=$(
+    incus query "/1.0/instances?recursion=1&all-projects=true" \
+      | grep -oE '"ipv4\.address": *"[0-9.]+"' | grep -oE '[0-9.]+"$' | tr -d '"'
+    incus network list-leases "$NETWORK" -f csv | cut -d, -f3
+    incus network forward show "$NETWORK" "$PUBLIC_IP" 2>/dev/null \
+      | grep -oE 'target_address: *[0-9.]+' | grep -oE '[0-9.]+$'
+  )
   for ((n = IP_FIRST; n <= IP_LAST; n++)); do
     grep -qx "$SUBNET_PREFIX.$n" <<<"$used" || { echo "$SUBNET_PREFIX.$n"; return; }
   done

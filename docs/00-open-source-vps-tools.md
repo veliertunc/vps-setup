@@ -117,6 +117,7 @@ so we can run **real** KVM virtual machines and Incus containers inside it.
 | [06](06-automation-provisioning.md) | Bash + Incus API, cloud-init | One-command VPS provisioning |
 | [07](07-backups-snapshots-monitoring.md) | Incus snapshots/export, metrics | Backups, restore, monitoring |
 | [08](08-going-to-production.md) | Proxmox / Incus on bare metal, Paymenter | Moving from the lab to a real hosting business |
+| [09](09-nextjs-control-panel.md) | Next.js + Incus REST API | Your own web control panel for the scripts |
 
 **Why Incus for the main lab?** It is the only full VPS platform (multi-tenant,
 quotas, API, containers + VMs) that runs happily inside WSL. Proxmox VE needs to be

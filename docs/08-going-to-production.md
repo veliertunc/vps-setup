@@ -92,3 +92,5 @@ or Turkish customers), invoicing/tax registration, an SLA you can actually meet.
 3. Put Paymenter in front; connect it to your provisioning logic.
 4. Add monitoring + off-site backups before taking the first paying customer.
 5. Grow to a 3-node cluster when one server is ~60% full.
+
+Next: [09 — Your own control panel (Next.js)](09-nextjs-control-panel.md)
