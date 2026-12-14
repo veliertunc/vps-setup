@@ -35,6 +35,8 @@ users:
     groups: [sudo]
     shell: /bin/bash
     sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: false      # Debian locks new users; sshd then refuses even key logins
+    hashed_passwd: "*"     # "*" = no password can ever match, keys only
     ssh_authorized_keys:
       - $(head -1 "$KEYFILE")
 ssh_pwauth: false
@@ -43,12 +45,21 @@ packages: [openssh-server]
 EOF
 )
 
+incus info "$NAME" --project "$P" >/dev/null 2>&1 && die "VPS $NAME already exists in $P"
+# Instance names double as DNS names on the shared bridge, so they must be unique node-wide.
+incus list --all-projects -f csv -c n | grep -qx "$NAME" \
+  && die "The name '$NAME' is already used by another customer's VPS on this node - pick another"
+
 info "Launching $NAME ($PLAN, ${TYPE_FLAG[*]:-container}) for $CUSTOMER at $IP"
-incus launch "$IMAGE" "$NAME" "${TYPE_FLAG[@]}" --project "$P" \
+if ! incus launch "$IMAGE" "$NAME" "${TYPE_FLAG[@]}" --project "$P" \
   --profile default --profile "plan-$PLAN" \
   -d "eth0,ipv4.address=$IP" \
   -c cloud-init.user-data="$USERDATA" \
-  -c user.customer="$CUSTOMER" -c user.plan="$PLAN" -c user.ssh-port="$PORT"
+  -c user.customer="$CUSTOMER" -c user.plan="$PLAN" -c user.ssh-port="$PORT"; then
+  # `launch` = create + start; if the start failed, don't leave a half-made VPS behind.
+  incus delete "$NAME" --project "$P" --force 2>/dev/null || true
+  die "Launch failed - nothing was created"
+fi
 
 info "Publishing SSH: $PUBLIC_IP:$PORT -> $IP:22"
 ensure_forward

@@ -16,6 +16,7 @@ tools inside **WSL2 (Ubuntu)** on Windows, using nested KVM.
 | 06 | [Automation](docs/06-automation-provisioning.md) | One-command provisioning scripts |
 | 07 | [Backups & monitoring](docs/07-backups-snapshots-monitoring.md) | Snapshots, export/import, metrics |
 | 08 | [Going to production](docs/08-going-to-production.md) | Hardware, public IPs, security, billing |
+| 09 | [Next.js control panel](docs/09-nextjs-control-panel.md) | A web UI on top of the scripts (`web/`) |
 
 ## Scripts
 
@@ -43,3 +44,13 @@ initializes Incus non-interactively.
 | SSH to VPS | host IP, port 2100 + last octet (2200–2299) |
 | Incus API/UI | https://localhost:8443 |
 | Cockpit | https://localhost:9090 |
+| Next.js panel | http://127.0.0.1:3100 |
+
+## Web panel
+
+```bash
+cd /mnt/d/Workspace/Projects/vps-setup/web
+npm install && npm run build && npm start     # then open http://127.0.0.1:3100
+```
+
+See [guide 09](docs/09-nextjs-control-panel.md).

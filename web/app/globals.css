@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-zinc-950 text-zinc-200 antialiased;
+}
+
+.card {
+  @apply rounded-xl border border-zinc-800 bg-zinc-900/60 p-5;
+}
+
+.input {
+  @apply w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-sky-500;
+}
+
+.label {
+  @apply mb-1 block text-xs font-medium uppercase tracking-wide text-zinc-400;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary { @apply btn bg-sky-600 text-white hover:bg-sky-500; }
+@utility btn-ghost { @apply btn border border-zinc-700 text-zinc-200 hover:bg-zinc-800; }
+@utility btn-danger { @apply btn bg-red-600/90 text-white hover:bg-red-500; }
+
+.table {
+  @apply w-full text-left text-sm;
+}
+.table th {
+  @apply border-b border-zinc-800 px-3 py-2 text-xs font-medium uppercase tracking-wide text-zinc-500;
+}
+.table td {
+  @apply border-b border-zinc-800/60 px-3 py-2.5 align-middle;
+}
+
+/* Rendered markdown guides */
+.prose-guide { @apply max-w-none text-[15px] leading-7 text-zinc-300; }
+.prose-guide h1 { @apply mb-4 text-3xl font-semibold text-white; }
+.prose-guide h2 { @apply mt-10 mb-3 border-b border-zinc-800 pb-2 text-xl font-semibold text-white; }
+.prose-guide h3 { @apply mt-6 mb-2 text-lg font-semibold text-zinc-100; }
+.prose-guide p { @apply my-3; }
+.prose-guide a { @apply text-sky-400 underline-offset-2 hover:underline; }
+.prose-guide ul { @apply my-3 list-disc pl-6; }
+.prose-guide ol { @apply my-3 list-decimal pl-6; }
+.prose-guide li { @apply my-1; }
+.prose-guide code { @apply rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[13px] text-amber-200; }
+.prose-guide pre { @apply my-4 overflow-x-auto rounded-lg border border-zinc-800 bg-black/60 p-4 text-[13px] leading-6; }
+.prose-guide pre code { @apply bg-transparent p-0 text-zinc-200; }
+.prose-guide table { @apply my-4 w-full border-collapse text-sm; }
+.prose-guide th { @apply border border-zinc-800 bg-zinc-900 px-3 py-2 text-left font-medium text-zinc-100; }
+.prose-guide td { @apply border border-zinc-800 px-3 py-2 align-top; }
+.prose-guide blockquote { @apply my-4 border-l-4 border-sky-700 bg-sky-950/30 px-4 py-2 text-zinc-300; }
+.prose-guide hr { @apply my-8 border-zinc-800; }

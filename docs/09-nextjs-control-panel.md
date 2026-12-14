@@ -1,0 +1,114 @@
+# 09 — Your Own Control Panel (Next.js)
+
+Guides 03-07 drove everything from the terminal. Customers and support staff want
+buttons. This guide runs the **Next.js panel** in [`web/`](../web), which puts a web UI
+on the exact same scripts and `incus` commands you already know.
+
+```
+ Browser (Windows)                 Ubuntu WSL (the VPS node)
+ http://127.0.0.1:3100  ──────►  Next.js server (web/)
+                                   │  Server Actions = button handlers (app/actions.ts)
+                                   │
+                                   ├─► scripts/customer-create.sh, vps-create.sh, ...   (writes)
+                                   ├─► incus start/stop/snapshot ...                   (writes)
+                                   └─► incus query /1.0/...  (REST API, JSON)            (reads)
+                                                │
+                                              incusd  ──► containers / VMs
+```
+
+Nothing in the panel talks to Incus in a way you haven't done by hand: reads use the
+REST API through `incus query`, writes run the scripts from guide 06.
+
+| Page | What it shows / does | Under the hood |
+|---|---|---|
+| **Dashboard** | Node CPU/RAM/storage, vCPU & RAM sold, all VPSes (auto-refresh) | `incus query /1.0`, `/1.0/resources`, `/1.0/instances?recursion=2&all-projects=true` |
+| **Customers** | Quota bars per customer, create customer (+ API token) | `/1.0/projects/<p>/state`, `customer-create.sh` |
+| **Customer page** | Their VPSes, new VPS form, suspend, new token, terminate | `vps-create.sh`, `incus stop --all`, `incus config trust add`, `customer-delete.sh` |
+| **VPS page** | SSH command, live usage, power, snapshots, change plan, delete | `incus start/stop/restart`, `incus snapshot …`, `incus profile add/remove`, `vps-delete.sh` |
+| **Guides** | This course, rendered from `docs/*.md`, plus the scripts' source | reads files |
+
+## Step 1 — Install Node.js (in Ubuntu WSL)
+
+```bash
+sudo apt install -y nodejs npm
+node -v        # v22 or newer
+```
+
+## Step 2 — Install and build
+
+```bash
+cd /mnt/d/Workspace/Projects/vps-setup/web
+npm install
+npm run build
+```
+
+> Installing on `/mnt/d` (a Windows drive) is slow — expect a couple of minutes. For
+> faster rebuilds you can copy the repo into the Linux filesystem (`~/vps-setup`).
+
+## Step 3 — Run it
+
+```bash
+npm start            # = next start -H 127.0.0.1 -p 3100
+```
+
+Open **http://127.0.0.1:3100** in Windows. (WSL's mirrored networking makes WSL ports
+show up on Windows' loopback. Use `127.0.0.1`, not `localhost` — some browsers try
+IPv6 `::1` first and get no answer.)
+
+The panel must run as a user in the `incus-admin` group (guide 01, step 5); otherwise
+the dashboard shows a "Can't reach Incus" box.
+
+## Step 4 — Walk through a customer's lifecycle
+
+1. **Customers → New customer**: `alice`, tick *API token*. The output box shows the
+   script's log and the one-time token.
+2. Open **alice → New VPS**: hostname `alice-web`, plan *Small*, Debian 13. The SSH key
+   field is pre-filled with your own key (lab convenience). Wait ~30 s.
+3. Copy the `ssh -p 22xx alice@…` command from the table and log in.
+4. On the VPS page: **Take snapshot**, then **Change plan → medium** and watch the
+   usage card switch to 2 vCPU / 1 GiB live.
+5. Break something inside the VPS, then **Restore** the snapshot.
+6. **Suspend (stop all)**, then **Terminate customer** (type the name to confirm).
+
+## How it's built (read the code in this order)
+
+| File | Role |
+|---|---|
+| `web/lib/run.ts` | Runs programs with `execFile` (argument array, **no shell**), closes stdin, strips progress bars |
+| `web/lib/incus.ts` | Typed reads from the Incus REST API; reads plans from `scripts/vps-lib.sh` so there's one source of truth |
+| `web/app/actions.ts` | Server Actions: validate every input with the same rules as the scripts, then run the script/command |
+| `web/components/forms.tsx` | Client components: forms with `useActionState`, pending spinners, command output |
+| `web/app/**/page.tsx` | Server-rendered pages |
+
+## Security model (important)
+
+This is an **admin** panel: whoever can use it controls the whole node.
+
+- It binds to `127.0.0.1` only — unreachable from your LAN.
+- Every value from a form is validated (regex, allow-lists for plans/images) and
+  passed as a separate argument — never through a shell, so no command injection.
+- Next.js Server Actions reject cross-site requests (Origin check).
+- SSH keys are written to a private temp file (mode 600) and deleted afterwards.
+
+Before putting anything like this on the internet you would add: real authentication
+(SSO/OIDC, 2FA), HTTPS via a reverse proxy (Caddy), an audit log of who clicked what,
+and a separate, *customer-facing* portal that only ever sees one customer's project
+(or use a billing panel — guide 08).
+
+## Lessons the panel taught us (bugs found while building it)
+
+Building a UI on top of the scripts exposed real problems — all now fixed in the
+scripts and guides. They're typical of what you'll meet running a VPS service:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| "Create customer" spinner never stopped | `incus project create` reads YAML from **stdin** when it isn't a terminal (web server, cron) | `vps-lib.sh` wraps `incus` with `</dev/null`; the panel closes stdin |
+| Second customer's VPS got the **same IP** | `incus network list-leases` is per-project | `next_free_ip` reads static IPs of all projects |
+| `web1` for a second customer failed | Instance names are DNS names on the shared bridge → unique node-wide | Script checks up front with a clear message |
+| `Instance … has no "limits.processes"` | Project limits require each instance to declare every limited key | Profiles set `limits.processes` |
+| Snapshots refused in customer projects | `restricted=true` blocks snapshots by default | `restricted.snapshots=allow` |
+| SSH key rejected | Debian's cloud-init locks new users; sshd refuses locked accounts even with keys | `lock_passwd: false` + `hashed_passwd: "*"` |
+| `free` inside a VPS showed host RAM | `lxcfs` not running (systemd thinks WSL is a container) | Install lxcfs + drop-in (guide 01) |
+
+✅ **Checkpoint:** you created a customer and a VPS, logged in over SSH, snapshotted,
+resized and terminated it — all from your own web panel.

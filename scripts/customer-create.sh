@@ -23,7 +23,8 @@ incus project set "$P" limits.instances="$MAX_INST" limits.cpu="$MAX_CPU" \
   limits.memory="$MAX_MEM" limits.disk="$MAX_DISK" limits.processes=5000
 
 info "Restricting project (no privileged containers, no host devices)"
-incus project set "$P" restricted=true restricted.networks.access="$NETWORK"
+incus project set "$P" restricted=true restricted.networks.access="$NETWORK" \
+  restricted.snapshots=allow   # restricted projects block snapshots unless allowed
 
 info "Creating default profile and plan profiles"
 incus profile device add default root disk path=/ pool=default size=5GiB --project "$P" >/dev/null

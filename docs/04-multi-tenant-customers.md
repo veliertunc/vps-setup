@@ -46,6 +46,7 @@ incus project set customer-alice \
 ```bash
 incus project set customer-alice restricted=true
 incus project set customer-alice restricted.networks.access=incusbr0
+incus project set customer-alice restricted.snapshots=allow   # blocked by default in restricted projects
 ```
 
 `restricted=true` blocks privileged containers, container nesting, raw
@@ -81,6 +82,8 @@ users:
     groups: [sudo]
     shell: /bin/bash
     sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: false      # Debian locks new users; sshd then refuses even key logins
+    hashed_passwd: "*"     # "*" = no password can ever match, keys only
     ssh_authorized_keys:
       - $(cat ~/.ssh/id_ed25519.pub)
 ssh_pwauth: false
@@ -97,6 +100,11 @@ incus exec alice-vps1 --project customer-alice -- cloud-init status --wait
 ```
 
 (In real life the SSH key is the one the customer pasted in your order form.)
+
+> Instance names are also DNS names on the shared `incusbr0` bridge, so they must be
+> unique **across all projects**: if Bob already has `web1`, Alice's `web1` fails with
+> `Instance DNS name "web1" already used on network`. Real providers use generated
+> IDs (`vps-10234`) or prefix names with the customer.
 
 Try to exceed the quota — this is your billing protection working:
 

@@ -72,8 +72,19 @@ sudo apt update
 sudo apt install -y --no-install-recommends \
   qemu-system-x86 qemu-utils ovmf \
   libvirt-daemon-system libvirt-clients virtinst cloud-image-utils dnsmasq-base \
-  incus incus-client \
+  incus incus-client lxcfs \
   cockpit cockpit-machines
+```
+
+`lxcfs` makes `free`, `top` and `nproc` inside a container show the container's own
+limits instead of the host's. systemd detects WSL as a "container" and skips lxcfs,
+so remove that check once:
+
+```bash
+sudo mkdir -p /etc/systemd/system/lxcfs.service.d
+printf '[Unit]\nConditionVirtualization=\n' | sudo tee /etc/systemd/system/lxcfs.service.d/wsl.conf
+sudo systemctl daemon-reload && sudo systemctl restart lxcfs
+systemctl is-active lxcfs      # active
 ```
 
 | Package | Role |
@@ -81,7 +92,7 @@ sudo apt install -y --no-install-recommends \
 | `qemu-system-x86`, `qemu-utils`, `ovmf` | The hypervisor, disk tools, UEFI firmware for VMs |
 | `libvirt-daemon-system`, `libvirt-clients`, `virtinst` | libvirt daemon, `virsh`, `virt-install` |
 | `cloud-image-utils` | `cloud-localds` to build cloud-init seed disks |
-| `incus`, `incus-client` | The VPS platform |
+| `incus`, `incus-client`, `lxcfs` | The VPS platform; per-container `/proc` views |
 | `cockpit`, `cockpit-machines` | Web admin panel (guide 05) |
 
 ## Step 5 — Let your user manage VMs without sudo
