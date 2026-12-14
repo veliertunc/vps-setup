@@ -60,7 +60,7 @@ EOF
     systemctl daemon-reload
     systemctl enable --now "$UNIT"
     echo "==> Enabled $UNIT (runs as $RUN_AS). Open http://127.0.0.1:$PORT"
-    echo "    After changing web/ code: npm run build && sudo systemctl restart $UNIT" ;;
+    echo "    After changing web/ code: npm run deploy (repo root) = build + restart" ;;
   uninstall)
     need_root
     systemctl disable --now "$UNIT" 2>/dev/null || true

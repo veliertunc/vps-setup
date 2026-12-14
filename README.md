@@ -20,7 +20,7 @@ tools inside **WSL2 (Ubuntu)** on Windows, using nested KVM.
 
 ## Scripts
 
-All in [`scripts/`](scripts), run from Ubuntu WSL:
+All in [`scripts/`](scripts), run from Ubuntu WSL (or use the npm commands below):
 
 ```bash
 cd /mnt/d/Workspace/Projects/vps-setup/scripts
@@ -33,8 +33,8 @@ cd /mnt/d/Workspace/Projects/vps-setup/scripts
 
 `lab-firewall.sh` lets the VPS bridges work alongside Docker; `panel-service.sh` runs
 the web panel as a systemd service; `windows/wsl-keepalive.ps1` keeps Ubuntu WSL
-running so it stays up; `incus-preseed.yaml`
-initializes Incus non-interactively.
+running so it stays up; `lab-status.sh` is the health check; `lab.mjs` runs the npm
+commands; `incus-preseed.yaml` initializes Incus non-interactively.
 
 ## Lab layout
 
@@ -48,11 +48,44 @@ initializes Incus non-interactively.
 | Cockpit | https://localhost:9090 |
 | Next.js panel | http://127.0.0.1:3100 |
 
+## npm commands (Windows or WSL)
+
+The repo root has a `package.json` that drives the whole lab. Run it from **PowerShell
+on Windows** (commands go into Ubuntu through `wsl --exec`, no sudo password needed) or
+from **inside Ubuntu** (root steps use sudo). Requires Node.js on the side you run from.
+
+```powershell
+cd D:\Workspace\Projects\vps-setup
+npm run setup        # first time: web deps + build in WSL, firewall + panel services, keep-alive
+npm run status       # health check; every ✗ line says which command fixes it
+npm run panel:open   # http://127.0.0.1:3100
+npm run help         # all commands
+```
+
+| Area | Commands |
+|---|---|
+| WSL (Windows only) | `wsl:start` `wsl:stop` `wsl:restart` `wsl:shell` `keepalive:install` `keepalive:uninstall` `keepalive:status` |
+| Panel | `dev` (hot reload, port 3101) `build` `deploy` (build + restart) `panel:start` `panel:stop` `panel:restart` `panel:status` `panel:logs` `panel:typecheck` `panel:install` `panel:uninstall` `panel:open` |
+| Tools | `customer:create` `customer:delete` `vps:create` `vps:delete` `vps:list` `firewall:apply` `firewall:status` `firewall:install` `incus` |
+
+Pass arguments after `--`:
+
+```powershell
+npm run customer:create -- bob 3 4 4GiB 30GiB --api-token
+npm run vps:create -- bob web1 small ~/.ssh/id_ed25519.pub    # ~ = your Ubuntu home
+npm run vps:list
+npm run incus -- list --all-projects
+npm run panel:logs -- -f
+```
+
+Don't run `npm install` / `npm run build` inside `web/` from Windows: it would fetch
+Windows-only Next.js binaries. `web/` refuses and points you to the root commands.
+
 ## Web panel
 
-```bash
-cd /mnt/d/Workspace/Projects/vps-setup/web
-npm install && npm run build && npm start     # then open http://127.0.0.1:3100
+```powershell
+npm run setup                  # once
+npm run deploy                 # after changing web/ code
 ```
 
 See [guide 09](docs/09-nextjs-control-panel.md).

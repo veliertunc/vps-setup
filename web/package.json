@@ -3,8 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -H 127.0.0.1 -p 3100",
+    "preinstall": "node scripts/require-linux.mjs",
+    "predev": "node scripts/require-linux.mjs",
+    "dev": "next dev -H 127.0.0.1 -p 3101",
+    "prebuild": "node scripts/require-linux.mjs",
     "build": "next build",
+    "prestart": "node scripts/require-linux.mjs",
     "start": "next start -H 127.0.0.1 -p 3100",
     "typecheck": "tsc --noEmit"
   },

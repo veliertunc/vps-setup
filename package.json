@@ -1,0 +1,48 @@
+{
+  "name": "vps-setup",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WSL VPS lab: Incus, provisioning scripts and the Next.js panel. Run `npm run help`.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "help": "node scripts/lab.mjs help",
+    "setup": "node scripts/lab.mjs setup",
+    "status": "node scripts/lab.mjs status",
+
+    "wsl:start": "node scripts/lab.mjs wsl:start",
+    "wsl:stop": "node scripts/lab.mjs wsl:stop",
+    "wsl:restart": "node scripts/lab.mjs wsl:restart",
+    "wsl:shell": "node scripts/lab.mjs wsl:shell",
+    "keepalive:install": "node scripts/lab.mjs keepalive:install",
+    "keepalive:uninstall": "node scripts/lab.mjs keepalive:uninstall",
+    "keepalive:status": "node scripts/lab.mjs keepalive:status",
+
+    "dev": "node scripts/lab.mjs panel:dev",
+    "build": "node scripts/lab.mjs panel:build",
+    "deploy": "node scripts/lab.mjs panel:deploy",
+    "panel:dev": "node scripts/lab.mjs panel:dev",
+    "panel:build": "node scripts/lab.mjs panel:build",
+    "panel:typecheck": "node scripts/lab.mjs panel:typecheck",
+    "panel:deploy": "node scripts/lab.mjs panel:deploy",
+    "panel:start": "node scripts/lab.mjs panel:start",
+    "panel:stop": "node scripts/lab.mjs panel:stop",
+    "panel:restart": "node scripts/lab.mjs panel:restart",
+    "panel:status": "node scripts/lab.mjs panel:status",
+    "panel:logs": "node scripts/lab.mjs panel:logs",
+    "panel:install": "node scripts/lab.mjs panel:install",
+    "panel:uninstall": "node scripts/lab.mjs panel:uninstall",
+    "panel:open": "node scripts/lab.mjs panel:open",
+
+    "customer:create": "node scripts/lab.mjs customer:create",
+    "customer:delete": "node scripts/lab.mjs customer:delete",
+    "vps:create": "node scripts/lab.mjs vps:create",
+    "vps:delete": "node scripts/lab.mjs vps:delete",
+    "vps:list": "node scripts/lab.mjs vps:list",
+    "firewall:apply": "node scripts/lab.mjs firewall:apply",
+    "firewall:status": "node scripts/lab.mjs firewall:status",
+    "firewall:install": "node scripts/lab.mjs firewall:install",
+    "incus": "node scripts/lab.mjs incus"
+  }
+}

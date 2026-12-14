@@ -12,10 +12,12 @@
 .EXAMPLE
   .\wsl-keepalive.ps1 install          # register + start now
   .\wsl-keepalive.ps1 status
+  .\wsl-keepalive.ps1 stop             # stop for now (e.g. before wsl --terminate); back at next logon
+  .\wsl-keepalive.ps1 start            # start again now
   .\wsl-keepalive.ps1 uninstall        # stop + remove (Ubuntu may then idle out again)
 #>
 param(
-  [ValidateSet('install', 'uninstall', 'status')]
+  [ValidateSet('install', 'uninstall', 'status', 'start', 'stop')]
   [string]$Action = 'status',
   [string]$Distro = 'Ubuntu'
 )
@@ -52,6 +54,19 @@ switch ($Action) {
     }
     Get-KeepAliveProcess | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
     Write-Host "Removed '$TaskName'."
+  }
+  'start' {
+    if (-not (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue)) {
+      Write-Host "'$TaskName' is not installed (run: npm run keepalive:install)."; exit 3
+    }
+    if (Get-KeepAliveProcess) { Write-Host "Keep-alive already running." }
+    else { Start-ScheduledTask -TaskName $TaskName; Write-Host "Started '$TaskName'." }
+  }
+  'stop' {
+    # Stop the task first: otherwise its restart-on-failure setting brings Ubuntu back.
+    Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+    Get-KeepAliveProcess | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+    Write-Host "Stopped the keep-alive (it starts again at next logon)."
   }
   'status' {
     $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue

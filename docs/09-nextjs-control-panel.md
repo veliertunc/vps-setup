@@ -79,7 +79,8 @@ The unit (`/etc/systemd/system/vps-panel.service`):
 - restarts itself if it crashes, and logs to the journal;
 - has basic hardening: `NoNewPrivileges`, a private `/tmp`, read-only `/usr` and `/etc`.
 
-After changing code in `web/`: `npm run build && sudo systemctl restart vps-panel`.
+After changing code in `web/`: `npm run deploy` from the repo root (= build, then
+`sudo systemctl restart vps-panel`).
 Remove it with `sudo ./scripts/panel-service.sh uninstall`.
 
 ### Keep Ubuntu running (Windows side)
@@ -103,6 +104,35 @@ battery, and restarts if it dies. Remove it with `… wsl-keepalive.ps1 uninstal
 
 Check it worked: `wsl -d Ubuntu -- cat /proc/sys/kernel/random/boot_id` gives the same
 value before and after a few idle minutes.
+
+### Or: one command set from Windows (`npm run …`)
+
+The repo root's `package.json` wraps all of the above, and the tools, so you can drive
+the lab from PowerShell without opening Ubuntu:
+
+```powershell
+cd D:\Workspace\Projects\vps-setup
+npm run setup     # deps + build in WSL, firewall + panel services, keep-alive task
+npm run status    # health check of systemd, KVM, Incus, firewall, panel
+npm run dev       # hot-reload dev server on :3101, next to the service on :3100
+npm run deploy    # build + restart the service
+npm run help      # everything else (wsl:*, panel:*, customer:*, vps:*, firewall:*)
+```
+
+How it avoids the usual WSL traps ([`scripts/lab.mjs`](../scripts/lab.mjs)):
+
+- Linux commands run through `wsl.exe -d Ubuntu --exec …`: no login shell, so zsh/bash
+  can't mangle `$vars` or quotes, and root steps use `-u root` (no sudo password).
+- `web/` is only ever installed and built **inside** Ubuntu. From Windows,
+  `npm install`/`build`/`dev`/`start` in `web/` refuse (`web/scripts/require-linux.mjs`),
+  because Windows npm would fetch Windows-only binaries (`@next/swc-win32-*`).
+- `~/…` arguments (e.g. an SSH key) are expanded to your Ubuntu home.
+- `wsl:stop` stops the keep-alive task first, otherwise it would restart Ubuntu.
+- `dev` stops a dev server left behind by a closed window before starting a new one.
+- PowerShell is called by its full path (it isn't always on `PATH`).
+
+The same commands work inside Ubuntu (`npm run status`, `npm run vps:list`, …); only
+`wsl:*` and `keepalive:*` are Windows-only.
 
 ## Step 4 — Walk through a customer's lifecycle
 
