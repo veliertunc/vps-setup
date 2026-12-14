@@ -55,13 +55,15 @@ devices — everything that could give a customer root on your node.
 ## Step 4 — Give the project its default profile and plans
 
 A new project's `default` profile is empty, and when limits are set **every**
-instance must declare CPU, memory and disk size. So:
+instance must declare each limited resource itself (CPU, memory, processes and
+root disk size) — otherwise Incus refuses with
+`Instance ... has no "limits.processes" config`. So:
 
 ```bash
 P=customer-alice
 incus profile device add default root disk path=/ pool=default size=5GiB --project $P
 incus profile device add default eth0 nic network=incusbr0 name=eth0 --project $P
-incus profile set default limits.cpu=1 limits.memory=512MiB --project $P
+incus profile set default limits.cpu=1 limits.memory=512MiB limits.processes=1000 --project $P
 
 # Copy your plans from guide 03 into the customer's project
 incus profile copy plan-small  plan-small  --target-project $P

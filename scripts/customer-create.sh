@@ -28,11 +28,11 @@ incus project set "$P" restricted=true restricted.networks.access="$NETWORK"
 info "Creating default profile and plan profiles"
 incus profile device add default root disk path=/ pool=default size=5GiB --project "$P" >/dev/null
 incus profile device add default eth0 nic network="$NETWORK" name=eth0 --project "$P" >/dev/null
-incus profile set default limits.cpu=1 limits.memory=512MiB --project "$P"
+incus profile set default limits.cpu=1 limits.memory=512MiB limits.processes=1000 --project "$P"
 for plan in "${!PLANS[@]}"; do
   read -r cpu mem disk <<<"${PLANS[$plan]}"
   incus profile create "plan-$plan" --project "$P" >/dev/null
-  incus profile set "plan-$plan" limits.cpu="$cpu" limits.memory="$mem" --project "$P"
+  incus profile set "plan-$plan" limits.cpu="$cpu" limits.memory="$mem" limits.processes=1000 --project "$P"
   incus profile device add "plan-$plan" root disk path=/ pool=default size="$disk" --project "$P" >/dev/null
 done
 

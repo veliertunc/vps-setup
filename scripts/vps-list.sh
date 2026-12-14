@@ -8,7 +8,5 @@ if [[ $# -eq 1 ]]; then
 else
   SCOPE=(--all-projects)
 fi
-incus list "${SCOPE[@]}" -c en4tsl \
-  -c user.plan:PLAN -c user.ssh-port:SSH_PORT 2>/dev/null \
-  || incus list "${SCOPE[@]}"
+incus list "${SCOPE[@]}" -c "ens4t,user.plan:PLAN,user.ssh-port:SSH_PORT"
 echo "SSH host: $PUBLIC_IP"
