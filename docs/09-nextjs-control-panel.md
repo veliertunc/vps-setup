@@ -58,6 +58,36 @@ IPv6 `::1` first and get no answer.)
 The panel must run as a user in the `incus-admin` group (guide 01, step 5); otherwise
 the dashboard shows a "Can't reach Incus" box.
 
+### Run it as a service (starts with Ubuntu WSL)
+
+Instead of keeping a terminal open, install it as a systemd service with
+[`scripts/panel-service.sh`](../scripts/panel-service.sh):
+
+```bash
+cd /mnt/d/Workspace/Projects/vps-setup
+sudo ./scripts/panel-service.sh install       # runs as you; builds first if needed
+./scripts/panel-service.sh status
+./scripts/panel-service.sh logs               # = journalctl -u vps-panel
+```
+
+The unit (`/etc/systemd/system/vps-panel.service`):
+
+- runs `next start -H 127.0.0.1 -p 3100` as your user (not root) — it only needs the
+  `incus-admin` group;
+- starts after `incus.service` and waits until WSL has mounted `/mnt/d`
+  (`RequiresMountsFor=`);
+- restarts itself if it crashes, and logs to the journal;
+- has basic hardening: `NoNewPrivileges`, a private `/tmp`, read-only `/usr` and `/etc`.
+
+After changing code in `web/`: `npm run build && sudo systemctl restart vps-panel`.
+Remove it with `sudo ./scripts/panel-service.sh uninstall`.
+
+> "Automatically" means *whenever Ubuntu WSL starts* (a terminal, `wsl -d Ubuntu`, …),
+> not when Windows boots. WSL also stops a distro shortly after its last Windows-side
+> process exits — systemd services don't keep it alive. To keep the panel up all the
+> time, keep one WSL process running, e.g. a Task Scheduler task at logon that runs
+> `wsl.exe -d Ubuntu --exec sleep infinity` (hidden window).
+
 ## Step 4 — Walk through a customer's lifecycle
 
 1. **Customers → New customer**: `alice`, tick *API token*. The output box shows the

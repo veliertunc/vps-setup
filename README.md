@@ -31,7 +31,8 @@ cd /mnt/d/Workspace/Projects/vps-setup/scripts
 ./customer-delete.sh bob
 ```
 
-`lab-firewall.sh` lets the VPS bridges work alongside Docker; `incus-preseed.yaml`
+`lab-firewall.sh` lets the VPS bridges work alongside Docker; `panel-service.sh` runs
+the web panel as a systemd service; `incus-preseed.yaml`
 initializes Incus non-interactively.
 
 ## Lab layout
